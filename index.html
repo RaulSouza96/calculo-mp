@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>CALCULO MP</title>
+
+<style>
+  * { box-sizing: border-box; font-family: Arial; transition: background .3s, color .3s; }
+
+  body { margin: 0; background: #0f172a; color: #e2e8f0; }
+
+  body.light { background: #f2f2f2; color: #111; }
+  body.light .box { background: #ffffff; border-color: #d4d4d4; }
+  body.light input { background: #e8e8e8; border-color: #b9b9b9; color: #000; }
+
+  h1 { text-align: center; padding: 20px 0; margin: 0; font-size: 26px; }
+
+  .theme-toggle {
+    position: fixed; top: 10px; right: 10px;
+    background: #2563eb; border: none; padding: 10px 16px;
+    border-radius: 50px; color: #fff; font-weight: bold;
+    cursor: pointer; transition: 0.3s;
+    z-index: 999;
+  }
+  body.light .theme-toggle { background: #111; }
+
+  .tabs {
+    display: flex; background: #1e293b; overflow-x: auto;
+  }
+  body.light .tabs { background: #e7e7e7; }
+
+  .tab {
+    flex: 1; padding: 14px; text-align: center; cursor: pointer;
+    border-bottom: 3px solid transparent; font-weight: bold;
+  }
+  .tab.active {
+    background: #0f172a; border-bottom: 3px solid #38bdf8; color: #38bdf8;
+  }
+  body.light .tab.active {
+    background: #fff; color: #2563eb; border-color: #2563eb;
+  }
+
+  .content { display: none; opacity: 0; transform: translateY(10px);
+    padding: 20px; transition: opacity .4s, transform .4s;
+  }
+  .content.active { display: block; opacity: 1; transform: translateY(0); }
+
+  .box {
+    background: #1e293b; padding: 18px; border-radius: 14px;
+    border: 1px solid #334155; margin-bottom: 20px;
+  }
+
+  input {
+    width: 100%; padding: 12px; border-radius: 8px; margin-bottom: 10px;
+    background: #0f172a; border: 1px solid #475569; color: white;
+  }
+
+  button {
+    width: 100%; padding: 12px; border: none; font-weight: bold;
+    background: #22c55e; border-radius: 8px; cursor: pointer;
+  }
+  .btn-clear { background: #ef4444 !important; margin-top: 15px; }
+
+  .result { margin-top: 20px; font-size: 14px; line-height: 1.7; }
+
+  .pulse { animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0% { color: #38bdf8; }
+    50% { color: #22c55e; }
+    100% { color: #38bdf8; }
+  }
+
+  footer { text-align: center; padding: 20px; opacity: .7; margin-top: 20px; }
+</style>
+</head>
+
+<body>
+
+<button class="theme-toggle" onclick="toggleTheme()">🌙 Modo Escuro</button>
+
+<h1>📦 CALCULO MP</h1>
+
+<div class="tabs">
+  <div class="tab active" data-tab="manga">🥭 Manga</div>
+  <div class="tab" data-tab="shirink">📦 Shirink</div>
+  <div class="tab" data-tab="stretch">🧵 Stretch</div>
+  <div class="tab" data-tab="cartao">💳 Cartão</div>
+  <div class="tab" data-tab="alca">🪝 Alça</div>
+</div>
+
+<div id="contents"></div>
+
+<script>
+const percentuais = {
+  manga: 0.04,
+  shirink: 0.87,
+  stretch: 0.95,
+  cartao: 0.30,
+  alca: 0.45
+};
+
+const container = document.getElementById("contents");
+
+for (let nome in percentuais) {
+  container.innerHTML += `
+    <div class="content" id="${nome}">
+      <div class="box">
+        <input id="${nome}-foto" placeholder="Consumo real foto">
+        <input id="${nome}-total" placeholder="Total">
+
+        <button onclick="calcular('${nome}', ${percentuais[nome]})">Calcular</button>
+
+        <div class="result pulse" id="${nome}-res">Nenhum cálculo ainda.</div>
+
+        <button class="btn-clear" onclick="limpar('${nome}')">Limpar</button>
+      </div>
+    </div>`;
+}
+
+document.querySelector(".content").classList.add("active");
+
+function calcular(id, percentual) {
+  let foto = parseFloat(document.getElementById(id + "-foto").value.replace(",", "."));
+  let total = parseFloat(document.getElementById(id + "-total").value.replace(",", "."));
+
+  if (isNaN(foto) || isNaN(total)) {
+    alert("Preencha valores numéricos!");
+    return;
+  }
+
+  const ajuste = foto * (percentual / 100);
+  const consumo_ajustado = foto + ajuste;
+  const resultado = Math.abs(total - consumo_ajustado);
+
+  document.getElementById(id + "-res").innerHTML = `
+    Consumo real foto ${foto} + ${percentual}% = <b>${consumo_ajustado.toFixed(0)}</b> (SOBRA)<br>
+    TOTAL ${total} - ${consumo_ajustado.toFixed(0)} (SOBRA)<br>
+    RESULTADO <b>${resultado.toFixed(0)}</b>
+  `;
+
+  salvar(id, foto, total);
+}
+
+function salvar(id, foto, total) {
+  localStorage.setItem(id + "-foto", foto);
+  localStorage.setItem(id + "-total", total);
+}
+
+window.onload = () => {
+  for (let id in percentuais) {
+    if (localStorage.getItem(id + "-foto"))
+      document.getElementById(id + "-foto").value = localStorage.getItem(id + "-foto");
+    if (localStorage.getItem(id + "-total"))
+      document.getElementById(id + "-total").value = localStorage.getItem(id + "-total");
+  }
+};
+
+function limpar(id) {
+  localStorage.removeItem(id + "-foto");
+  localStorage.removeItem(id + "-total");
+  document.getElementById(id + "-foto").value = "";
+  document.getElementById(id + "-total").value = "";
+  document.getElementById(id + "-res").innerHTML = "Nenhum cálculo ainda.";
+}
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+
+    document.querySelectorAll(".content").forEach(c => c.classList.remove("active"));
+    document.getElementById(tab.dataset.tab).classList.add("active");
+  };
+});
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+}
+</script>
+
+<footer>
+  Desenvolvido com excelência por <b>Raul</b> 🚀
+</footer>
+
+</body>
+</html>
